@@ -23,4 +23,34 @@ function isValidDateString(value) {
   );
 }
 
-module.exports = { todayString, isValidDateString };
+function formatDate(year, month, day) {
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+function daysInMonth(year, month) {
+  // Day 0 of the next month is the last day of this month
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
+// Date ranges for the three reports, based on the selected 'YYYY-MM-DD' date.
+// Example for 2026-10-15:
+//   daily:       2026-10-15 to 2026-10-15
+//   monthToDate: 2026-10-01 to 2026-10-15
+//   monthly:     2026-09-01 to 2026-09-30 (the whole previous month)
+function getReportRanges(date) {
+  const [year, month] = date.split('-').map(Number);
+
+  const prevYear = month === 1 ? year - 1 : year;
+  const prevMonth = month === 1 ? 12 : month - 1;
+
+  return {
+    daily: { from: date, to: date },
+    monthToDate: { from: formatDate(year, month, 1), to: date },
+    monthly: {
+      from: formatDate(prevYear, prevMonth, 1),
+      to: formatDate(prevYear, prevMonth, daysInMonth(prevYear, prevMonth)),
+    },
+  };
+}
+
+module.exports = { todayString, isValidDateString, getReportRanges };
