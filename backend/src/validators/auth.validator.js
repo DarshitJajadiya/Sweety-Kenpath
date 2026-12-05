@@ -24,4 +24,14 @@ function validateRegister({ name, email, password } = {}) {
   return null;
 }
 
-module.exports = { validateRegister };
+function validateLogin({ email, password } = {}) {
+  if (typeof email !== 'string' || email.trim() === '') {
+    return 'Please enter your email.';
+  }
+  if (typeof password !== 'string' || password === '') {
+    return 'Please enter your password.';
+  }
+  return null;
+}
+
+module.exports = { validateRegister, validateLogin };
