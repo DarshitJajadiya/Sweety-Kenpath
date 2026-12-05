@@ -8,6 +8,7 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "db:init": "node src/db/init.js",
+    "seed": "node src/db/seed.js",
     "test": "jest --runInBand"
   },
   "engines": {
