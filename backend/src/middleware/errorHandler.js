@@ -7,6 +7,10 @@ function notFound(req, res) {
 // as-is; anything else is logged and returned as a generic 500.
 // eslint-disable-next-line no-unused-vars
 function errorHandler(err, req, res, next) {
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'Request body must be valid JSON.' });
+  }
+
   const status = err.status || 500;
 
   if (status === 500) {
