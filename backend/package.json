@@ -1,0 +1,19 @@
+{
+  "name": "sweety-backend",
+  "version": "1.0.0",
+  "description": "REST API for Sweety – blood glucose tracker",
+  "main": "src/server.js",
+  "private": true,
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0"
+  }
+}
