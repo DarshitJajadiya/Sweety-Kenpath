@@ -3,6 +3,7 @@ const httpError = require('../utils/httpError');
 const { SLOTS, MAX_READINGS_PER_DAY } = require('../constants/slots');
 const { isValidDateString } = require('../utils/date');
 const { validateReading } = require('../validators/reading.validator');
+const { parsePagination } = require('../validators/pagination.validator');
 
 const UNIQUE_VIOLATION = '23505'; // PostgreSQL error code
 
@@ -58,7 +59,9 @@ async function saveReading(sql, params, slot) {
   }
 }
 
-// GET /api/readings?from=YYYY-MM-DD&to=YYYY-MM-DD (both optional)
+// GET /api/readings?from=YYYY-MM-DD&to=YYYY-MM-DD&page=1&limit=10
+// All parameters are optional. Returns one page of readings (newest first)
+// and the page details, so the client can show "page 2 of 5".
 async function listReadings(req, res) {
   const { from, to } = req.query;
 
@@ -68,16 +71,32 @@ async function listReadings(req, res) {
     }
   }
 
-  const { rows } = await db.query(
-    `SELECT ${READING_COLUMNS} FROM readings
-     WHERE user_id = $1
-       AND ($2::date IS NULL OR reading_date >= $2)
-       AND ($3::date IS NULL OR reading_date <= $3)
-     ORDER BY reading_date DESC, ${SLOT_ORDER}`,
-    [req.userId, from || null, to || null]
-  );
+  const { error, page, limit, offset } = parsePagination(req.query);
+  if (error) {
+    throw httpError(400, error);
+  }
 
-  res.json({ readings: rows });
+  const filter = `WHERE user_id = $1
+       AND ($2::date IS NULL OR reading_date >= $2)
+       AND ($3::date IS NULL OR reading_date <= $3)`;
+  const filterParams = [req.userId, from || null, to || null];
+
+  const [countResult, pageResult] = await Promise.all([
+    db.query(`SELECT COUNT(*)::int AS total FROM readings ${filter}`, filterParams),
+    db.query(
+      `SELECT ${READING_COLUMNS} FROM readings ${filter}
+       ORDER BY reading_date DESC, ${SLOT_ORDER}
+       LIMIT $4 OFFSET $5`,
+      [...filterParams, limit, offset]
+    ),
+  ]);
+
+  const { total } = countResult.rows[0];
+
+  res.json({
+    readings: pageResult.rows,
+    pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+  });
 }
 
 // POST /api/readings

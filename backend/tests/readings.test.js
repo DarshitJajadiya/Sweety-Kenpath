@@ -114,6 +114,77 @@ describe('GET /api/readings', () => {
   });
 });
 
+describe('GET /api/readings – pagination', () => {
+  // 12 readings: all 4 slots on 1, 2 and 3 Nov 2026
+  async function addTwelveReadings() {
+    for (const date of ['2026-11-01', '2026-11-02', '2026-11-03']) {
+      for (const slot of ['morning_fasting', 'after_breakfast', 'after_lunch', 'after_dinner']) {
+        await addReading(auth, { date, slot, value: 100 });
+      }
+    }
+  }
+
+  it('returns 10 readings per page by default, with the page details', async () => {
+    await addTwelveReadings();
+
+    const res = await request(app).get('/api/readings').set(auth);
+
+    expect(res.status).toBe(200);
+    expect(res.body.readings).toHaveLength(10);
+    expect(res.body.pagination).toEqual({ page: 1, limit: 10, total: 12, totalPages: 2 });
+  });
+
+  it('returns the requested page and limit', async () => {
+    await addTwelveReadings();
+
+    const res = await request(app).get('/api/readings?page=2&limit=5').set(auth);
+
+    expect(res.body.pagination).toEqual({ page: 2, limit: 5, total: 12, totalPages: 3 });
+    // Newest first: page 1 is 3 Nov + 1 reading of 2 Nov, page 2 continues on 2 Nov
+    expect(res.body.readings.map((r) => [r.date, r.slot])).toEqual([
+      ['2026-11-02', 'after_breakfast'],
+      ['2026-11-02', 'after_lunch'],
+      ['2026-11-02', 'after_dinner'],
+      ['2026-11-01', 'morning_fasting'],
+      ['2026-11-01', 'after_breakfast'],
+    ]);
+  });
+
+  it('counts only the readings inside the date range', async () => {
+    await addTwelveReadings();
+
+    const res = await request(app)
+      .get('/api/readings?from=2026-11-02&to=2026-11-02')
+      .set(auth);
+
+    expect(res.body.pagination).toEqual({ page: 1, limit: 10, total: 4, totalPages: 1 });
+  });
+
+  it('returns an empty list for a page past the end', async () => {
+    await addReading(auth, reading);
+
+    const res = await request(app).get('/api/readings?page=5').set(auth);
+
+    expect(res.status).toBe(200);
+    expect(res.body.readings).toEqual([]);
+    expect(res.body.pagination.total).toBe(1);
+  });
+
+  it.each(['0', '-1', '1.5', 'abc'])('rejects page=%s', async (page) => {
+    const res = await request(app).get(`/api/readings?page=${page}`).set(auth);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('Page must be a whole number of 1 or more.');
+  });
+
+  it.each(['0', '201', 'ten'])('rejects limit=%s', async (limit) => {
+    const res = await request(app).get(`/api/readings?limit=${limit}`).set(auth);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('Limit must be a whole number between 1 and 200.');
+  });
+});
+
 describe('PUT /api/readings/:id', () => {
   it('updates a reading without clashing with its own slot', async () => {
     await addReading(auth, reading);
