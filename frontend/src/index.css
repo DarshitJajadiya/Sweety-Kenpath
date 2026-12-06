@@ -324,7 +324,7 @@ a {
   margin-top: 0.5rem;
 }
 
-.reports-grid.is-loading {
+.is-loading {
   opacity: 0.6;
 }
 
@@ -373,4 +373,65 @@ a {
 
 .daily-readings {
   margin-top: 1rem;
+}
+
+/* Pagination */
+.pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  font-size: 0.9rem;
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Chart */
+.chart-card {
+  margin-top: 1rem;
+}
+
+.legend-text {
+  color: var(--color-text);
+  font-size: 0.85rem;
+}
+
+.chart-tooltip {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 0.5rem 0.75rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  font-size: 0.85rem;
+}
+
+.chart-tooltip p,
+.chart-tooltip ul {
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chart-tooltip li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.chart-tooltip .swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.chart-tooltip .tooltip-value {
+  margin-left: auto;
+  padding-left: 1rem;
+  font-weight: 600;
 }

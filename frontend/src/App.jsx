@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -6,8 +7,10 @@ import Layout from './components/Layout';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import ReadingsPage from './pages/ReadingsPage';
-import ReportsPage from './pages/ReportsPage';
 import NotFoundPage from './pages/NotFoundPage';
+
+// Loaded only when opened, so the chart library is not in the main bundle
+const ReportsPage = lazy(() => import('./pages/ReportsPage'));
 
 function App() {
   return (
@@ -22,7 +25,14 @@ function App() {
           <Route element={<ProtectedRoute />}>
             <Route element={<Layout />}>
               <Route path="/" element={<ReadingsPage />} />
-              <Route path="/reports" element={<ReportsPage />} />
+              <Route
+                path="/reports"
+                element={
+                  <Suspense fallback={<p className="muted">Loading reports…</p>}>
+                    <ReportsPage />
+                  </Suspense>
+                }
+              />
             </Route>
           </Route>
 

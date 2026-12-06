@@ -1,14 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as readingsApi from '../api/readings';
 import Alert from '../components/Alert';
+import Pagination from '../components/Pagination';
 import ReadingForm from '../components/ReadingForm';
 import ReadingsTable from '../components/ReadingsTable';
 import { slotLabel } from '../constants/slots';
 import { formatDate, formatMonth, monthRange, todayString } from '../utils/date';
 
+const PAGE_SIZE = 10;
+
 function ReadingsPage() {
   const [month, setMonth] = useState(() => todayString().slice(0, 7)); // 'YYYY-MM'
+  const [page, setPage] = useState(1);
   const [readings, setReadings] = useState([]);
+  const [pagination, setPagination] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [message, setMessage] = useState('');
@@ -19,18 +24,29 @@ function ReadingsPage() {
     setLoading(true);
     setLoadError('');
     try {
-      const data = await readingsApi.getReadings(monthRange(month));
+      const data = await readingsApi.getReadings({ ...monthRange(month), page, limit: PAGE_SIZE });
+      // The page can be past the end after a delete; jump to the last page
+      if (data.readings.length === 0 && page > 1) {
+        setPage(Math.max(data.pagination.totalPages, 1));
+        return;
+      }
       setReadings(data.readings);
+      setPagination(data.pagination);
     } catch (err) {
       setLoadError(err.message);
     } finally {
       setLoading(false);
     }
-  }, [month]);
+  }, [month, page]);
 
   useEffect(() => {
     loadReadings();
   }, [loadReadings]);
+
+  function changeMonth(newMonth) {
+    setMonth(newMonth);
+    setPage(1);
+  }
 
   // After saving, show the month of the saved reading so the user sees it
   async function afterSave(reading, text) {
@@ -39,7 +55,7 @@ function ReadingsPage() {
     if (savedMonth === month) {
       await loadReadings();
     } else {
-      setMonth(savedMonth);
+      changeMonth(savedMonth);
     }
   }
 
@@ -104,14 +120,14 @@ function ReadingsPage() {
               type="month"
               value={month}
               max={todayString().slice(0, 7)}
-              onChange={(event) => event.target.value && setMonth(event.target.value)}
+              onChange={(event) => event.target.value && changeMonth(event.target.value)}
             />
           </label>
         </div>
 
         <Alert>{loadError}</Alert>
 
-        {loading ? (
+        {loading && readings.length === 0 ? (
           <p className="muted">Loading readings…</p>
         ) : readings.length === 0 ? (
           !loadError && (
@@ -121,12 +137,15 @@ function ReadingsPage() {
             </div>
           )
         ) : (
-          <ReadingsTable
-            readings={readings}
-            editingId={editing?.id}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-          />
+          <div className={loading ? 'is-loading' : undefined}>
+            <ReadingsTable
+              readings={readings}
+              editingId={editing?.id}
+              onEdit={handleEdit}
+              onDelete={handleDelete}
+            />
+            {pagination && <Pagination pagination={pagination} onPageChange={setPage} />}
+          </div>
         )}
       </section>
     </>
